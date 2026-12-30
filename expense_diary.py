@@ -1,4 +1,5 @@
 import json
+from collections import Counter, deque
 
 FILENAME = "expenses.json"
 
@@ -136,6 +137,52 @@ def recursive_total(expenses):
     return expenses[0]["amount"] + recursive_total(expenses[1:])
 
 
+def top_categories(expenses):
+    """
+    Вывод топа по параметрам.
+    """
+    if not expenses:
+        print("Расходов не добавлено!")
+        return
+    #Для частоты:
+    category_counter = Counter(exp["category"] for exp in expenses)
+    print("\n<===== Топ категорий по количеству покупок =====>")
+    for category, count in category_counter.most_common(3):
+        print(f"Категория: {category:15} | Количество: {count}")
+
+    #Для суммы:
+    totals = {}
+    for exp in expenses:
+        cat = exp["category"]
+        totals[cat] = totals.get(cat, 0) + exp["amount"]
+
+    totals_counters = Counter(totals)
+    print("\n<===== Топ категорий по сумме трат =====>")
+    for category, total in totals_counters.most_common(3):
+        print(f"Категория: {category:15} | Сумма: {total:.2f}")
+
+
+def show_recent(expenses, n):
+    """
+    Вывод последних N расходов с использованием deque.
+    """
+    if not expenses:
+        print("Расходы не были добавлены!")
+        return
+
+    # Создаём deque с ограничением размера
+    dq = deque(maxlen=n)
+
+    # Заполняем очередь элементами из списка
+    for exp in expenses:
+        dq.append(exp)
+
+    # Теперь в dq лежат только последние n элементов
+    print(f"\n<===== Последние {len(dq)} расходов  =====>")
+    for exp in dq:
+        print(f"СУмма: {exp["amount"]}, Категория: {exp["category"]}, Описание: {exp["description"]}")
+    
+
 def main():
     """
     Основное меню.
@@ -147,13 +194,15 @@ def main():
         print("\n<=== Дневник расходов ===>")
         print("1. Добавить расход")
         print("2. Показать все расходы")
-        print("3. Посчитать по категориям")
-        print("4. Общая сумма")
-        print("5. Выход")
+        print("3. Посмотреть список последних расходов")
+        print("4. Посчитать по категориям")
+        print("5. Общая сумма")
+        print("6. Топ-3 Категории по сумме / количеству")
+        print("7. Выход")
         
         choice = input("Выберите действие: ")
         
-        if choice == "5":
+        if choice == "7":
             save_expenses(expenses)
             print(f"Добавлено за сессию: {get_count()}")
             print("До свидания!")
@@ -163,10 +212,19 @@ def main():
         elif choice == "2":
             show_expenses(expenses)
         elif choice == "3":
-            calculate_by_categories(expenses)
+            try:
+                n = int(input("Посмотреть кол-во последних трат: "))
+                show_recent(expenses, n)
+            except Exception:
+                print("Произошла ошибка, попробуйте снова!")
+                continue
         elif choice == "4":
+            calculate_by_categories(expenses)
+        elif choice == "5":
             total = recursive_total(expenses)
             print(f"Общая сумма всех расходов:", total)
+        elif choice == "6":
+            top_categories(expenses)
         else:
             print("Неверный выбор!")
 
